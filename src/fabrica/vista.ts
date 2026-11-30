@@ -1,5 +1,6 @@
 /** Lo que el panel necesita ver, ya resuelto (nombres, colores, importes). */
 import { ahoraNegocio, leerEstado } from "./agenda/almacen";
+import { ahoraMs } from "./agenda/reloj";
 import { atencionesPorHora, horasDelDia, metricas, normalizarTelefono, paciente, pacientePorTelefono, servicio, turnosActivos } from "./agenda/motor";
 import { TELEFONO_DEMO } from "./agenda/semilla";
 import { ahoraEn, diaSemana, sumarDias } from "./agenda/tiempo";
@@ -26,6 +27,8 @@ export function vistaPanel(fechaPedida?: string, telefono: string = TELEFONO_DEM
       zonaHoraria: negocio.zonaHoraria,
       profesionales: negocio.profesionales,
     },
+    /** Milisegundos del reloj de la demo (el navegador calcula con ellos su desfase). */
+    relojMs: ahoraMs(),
     motorIA: modeloConfigurado()?.nombre ?? "demo",
     ahora,
     dias,

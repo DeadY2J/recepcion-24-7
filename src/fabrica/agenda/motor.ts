@@ -6,6 +6,7 @@
 import type { ConfigNegocio } from "../negocio/config";
 import type { Ahora } from "./tiempo";
 import { aHora, aMinutos, ahoraEn, diaSemana, fechaCorta, franjaDe, formatearMoneda, sumarDias } from "./tiempo";
+import { ahoraMs as relojMs } from "./reloj";
 import type { Estado, EsperaItem, Evento, Franja, Pago, Paciente, Slot, Turno, TipoEvento, OrigenTurno } from "./tipos";
 
 /** Segundos que tarda (simulado) alguien de la lista de espera en aceptar un hueco. */
@@ -24,7 +25,7 @@ export function registrarEvento(
 ): Evento {
   const evento: Evento = {
     id: nuevoId(estado, "ev"),
-    ts: opciones.ts ?? Date.now(),
+    ts: opciones.ts ?? relojMs(),
     tipo,
     texto,
     monto: opciones.monto,
@@ -36,7 +37,7 @@ export function registrarEvento(
 }
 
 export function marcarCambio(estado: Estado, turno: Turno, tipo: TipoEvento) {
-  estado.ultimoCambio = { turnoId: turno.id, fecha: turno.fecha, ts: Date.now(), tipo };
+  estado.ultimoCambio = { turnoId: turno.id, fecha: turno.fecha, ts: relojMs(), tipo };
 }
 
 export function servicio(cfg: ConfigNegocio, id: string) {
@@ -194,7 +195,7 @@ export function reservar(
     estado: conSena ? "pendiente_sena" : "confirmado",
     senaPagada: false,
     origen: datos.origen ?? "ia",
-    creadoEn: Date.now(),
+    creadoEn: relojMs(),
   };
   estado.turnos.push(turno);
   const pac = paciente(estado, datos.pacienteId);
@@ -249,7 +250,7 @@ export function ofrecerHuecoAListaDeEspera(
   cfg: ConfigNegocio,
   ahora: Ahora,
   slot: Slot,
-  ts: number = Date.now(),
+  ts: number = relojMs(),
 ): EsperaItem | undefined {
   if (!esFuturo(slot, ahora) || slotOcupado(estado, slot)) return undefined;
   const franja = franjaDe(slot.hora);
@@ -271,7 +272,7 @@ export function ofrecerHuecoAListaDeEspera(
 }
 
 /** Acepta las ofertas de la lista de espera que ya "respondieron" (simulado en la demo). */
-export function resolverOfertasPendientes(estado: Estado, cfg: ConfigNegocio, ahoraMs: number = Date.now()): Turno[] {
+export function resolverOfertasPendientes(estado: Estado, cfg: ConfigNegocio, ahoraMs: number = relojMs()): Turno[] {
   const nuevos: Turno[] = [];
   for (const item of estado.espera) {
     if (item.estado !== "ofrecido" || !item.oferta || !item.ofrecidoEn) continue;
@@ -281,7 +282,7 @@ export function resolverOfertasPendientes(estado: Estado, cfg: ConfigNegocio, ah
   return nuevos;
 }
 
-export function aceptarOferta(estado: Estado, cfg: ConfigNegocio, esperaId: string, ts: number = Date.now()): Turno {
+export function aceptarOferta(estado: Estado, cfg: ConfigNegocio, esperaId: string, ts: number = relojMs()): Turno {
   const item = estado.espera.find((e) => e.id === esperaId);
   if (!item || item.estado !== "ofrecido" || !item.oferta) throw new Error("No hay oferta pendiente.");
   const slot = item.oferta;
