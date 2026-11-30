@@ -18,6 +18,9 @@ const GUION = [
 type Mensaje = VistaPanel["mensajes"][number];
 
 /** Los seis momentos del guion de 60 s de PROSPECCION.md, con la voz en off de cada uno. */
+/** Hora a la que arranca el guion (la clínica está cerrada). */
+const HORA_PRESENTACION = "23:40";
+
 const ESCENAS = [
   "Son las 23:40 y una paciente escribe a su clínica.",
   "La asistente entiende el audio y le ofrece horarios libres reales.",
@@ -28,6 +31,10 @@ const ESCENAS = [
 ];
 
 class Detenida extends Error {}
+
+/** Desfase entre el reloj de la demo (servidor) y el del navegador; el modo presentación lo adelanta a la noche. */
+let desfaseReloj = 0;
+const ahoraDemo = () => Date.now() + desfaseReloj;
 
 export default function SalaDemo() {
   const [vista, setVista] = useState<VistaPanel | null>(null);
@@ -49,6 +56,7 @@ export default function SalaDemo() {
     if (fecha) q.set("fecha", fecha);
     const r = await fetch(`/api/estado?${q}`, { cache: "no-store" });
     const v = (await r.json()) as VistaPanel;
+    desfaseReloj = v.relojMs - Date.now();
     // Si la IA tocó una cita de otro día, saltamos a ese día para verlo.
     if (v.ultimoCambio && v.ultimoCambio.ts > ultimoCambioVisto.current) {
       ultimoCambioVisto.current = v.ultimoCambio.ts;
@@ -68,7 +76,7 @@ export default function SalaDemo() {
 
   async function enviar(texto: string, audioSegundos?: number, tel: string = telefono) {
     if (!texto.trim()) return;
-    setPendiente({ id: "local", rol: "cliente", texto, ts: Date.now(), audio: audioSegundos ? { segundos: audioSegundos } : undefined });
+    setPendiente({ id: "local", rol: "cliente", texto, ts: ahoraDemo(), audio: audioSegundos ? { segundos: audioSegundos } : undefined });
     setEscribiendo(true);
     try {
       await fetch("/api/chat", {
@@ -84,10 +92,14 @@ export default function SalaDemo() {
     }
   }
 
-  async function reiniciar() {
+  async function reiniciar(horaSimulada?: string) {
     funcion.current++;
     setEscena(null);
-    await fetch("/api/demo/reiniciar", { method: "POST" });
+    await fetch("/api/demo/reiniciar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(horaSimulada ? { horaSimulada } : {}),
+    });
     ultimoCambioVisto.current = 0;
     setFecha(undefined);
     setTelefono(TELEFONOS[0].valor);
@@ -100,7 +112,8 @@ export default function SalaDemo() {
    * Usa la misma API que una persona (chat, estado y checkout de prueba); no hay atajos en el motor.
    */
   async function presentar() {
-    await reiniciar();
+    // El guion empieza «Son las 23:40»: el reloj de la demo se pone a esa hora.
+    await reiniciar(HORA_PRESENTACION);
     const id = funcion.current;
     const esperar = async (ms: number) => {
       await new Promise((r) => setTimeout(r, ms));
@@ -170,7 +183,7 @@ export default function SalaDemo() {
 
   return (
     <main className={`mx-auto flex min-h-dvh max-w-[1400px] flex-col gap-6 px-4 py-5 sm:px-6 lg:px-10 lg:py-8 ${escena !== null ? "pb-36" : ""}`}>
-      <Encabezado vista={vista} onReiniciar={reiniciar} onPresentar={presentar} presentando={escena !== null} />
+      <Encabezado vista={vista} onReiniciar={() => reiniciar()} onPresentar={presentar} presentando={escena !== null} />
 
       <div className="flex gap-1 rounded-full bg-noche-alta p-1 lg:hidden" role="tablist" aria-label="Vista">
         {(["chat", "clinica"] as const).map((p) => (
@@ -557,7 +570,7 @@ function Dial({ vista }: { vista: VistaPanel }) {
   const ahora = aMin(vista.ahora.hora);
   const aguja = polar(anguloDe(ahora), R);
   const h = vista.horarioHoy;
-  const reciente = vista.ultimaAtencion && Date.now() - vista.ultimaAtencion.ts < 12000 ? vista.ultimaAtencion : null;
+  const reciente = vista.ultimaAtencion && ahoraDemo() - vista.ultimaAtencion.ts < 12000 ? vista.ultimaAtencion : null;
 
   return (
     <figure className="mx-auto max-w-[460px]">
@@ -663,7 +676,7 @@ function Metricas({ vista }: { vista: VistaPanel }) {
 
 function Agenda({ vista, onFecha }: { vista: VistaPanel; onFecha: (f: string) => void }) {
   const profesionales = vista.negocio.profesionales;
-  const reciente = vista.ultimoCambio && Date.now() - vista.ultimoCambio.ts < 12000 ? vista.ultimoCambio : null;
+  const reciente = vista.ultimoCambio && ahoraDemo() - vista.ultimoCambio.ts < 12000 ? vista.ultimoCambio : null;
   const etiquetaDia = (f: string) => {
     const d = new Date(`${f}T12:00:00Z`);
     const nombre = d.toLocaleDateString("es-AR", { weekday: "short", timeZone: "UTC" });
@@ -769,7 +782,7 @@ function Agenda({ vista, onFecha }: { vista: VistaPanel; onFecha: (f: string) =>
 }
 
 function hace(ts: number): string {
-  const s = Math.round((Date.now() - ts) / 1000);
+  const s = Math.round((ahoraDemo() - ts) / 1000);
   if (s < 60) return "ahora";
   if (s < 3600) return `hace ${Math.round(s / 60)} min`;
   if (s < 86400) return `hace ${Math.round(s / 3600)} h`;

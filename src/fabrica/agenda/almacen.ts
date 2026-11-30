@@ -6,13 +6,14 @@
 import { negocio } from "../negocio/config";
 import { resolverOfertasPendientes } from "./motor";
 import { crearEstadoDemo } from "./semilla";
+import { ahoraMs, desfaseHasta, fijarDesfaseReloj } from "./reloj";
 import { ahoraEn } from "./tiempo";
 import type { Estado } from "./tipos";
 
 const g = globalThis as unknown as { __fabricaEstado?: Estado };
 
 export function ahoraNegocio() {
-  return ahoraEn(negocio.zonaHoraria);
+  return ahoraEn(negocio.zonaHoraria, new Date(ahoraMs()));
 }
 
 export function leerEstado(): Estado {
@@ -26,7 +27,12 @@ export function conEstado<T>(fn: (estado: Estado) => T): T {
   return fn(leerEstado());
 }
 
-export function reiniciarDemo(): Estado {
+/**
+ * Vuelve a los datos de demo. Con `horaSimulada` ("HH:mm") el reloj de la demo pasa a esa
+ * hora de hoy en la zona del negocio (lo usa el modo presentación); sin ella, hora real.
+ */
+export function reiniciarDemo(horaSimulada?: string): Estado {
+  fijarDesfaseReloj(horaSimulada ? desfaseHasta(horaSimulada, negocio.zonaHoraria, Date.now()) : 0);
   g.__fabricaEstado = crearEstadoDemo(negocio, ahoraNegocio());
   return g.__fabricaEstado;
 }

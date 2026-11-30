@@ -5,6 +5,7 @@
 import type { ModelMessage } from "ai";
 import { conEstado, ahoraNegocio } from "../agenda/almacen";
 import { nuevoId, normalizarTelefono, registrarEvento, pacientePorTelefono } from "../agenda/motor";
+import { ahoraMs } from "../agenda/reloj";
 import { aMinutos } from "../agenda/tiempo";
 import type { Mensaje } from "../agenda/tipos";
 import { negocio } from "../negocio/config";
@@ -30,7 +31,7 @@ export async function procesarMensaje(
       id: nuevoId(estado, "msg"),
       rol: "cliente",
       texto,
-      ts: Date.now(),
+      ts: ahoraMs(),
       audio: opciones.audioSegundos ? { segundos: opciones.audioSegundos } : undefined,
     });
     const minutos = aMinutos(ahora.hora);
@@ -39,7 +40,7 @@ export async function procesarMensaje(
       const texto = `${nombre} escribió a las ${ahora.hora} h, con la clínica cerrada, y recibió respuesta al instante`;
       // Una sola vez por conversación cada media hora, para no inflar la métrica.
       const reciente = estado.eventos.some(
-        (e) => e.tipo === "mensaje_fuera_de_horario" && e.texto.startsWith(`${nombre} escribió`) && Date.now() - e.ts < 30 * 60_000,
+        (e) => e.tipo === "mensaje_fuera_de_horario" && e.texto.startsWith(`${nombre} escribió`) && ahoraMs() - e.ts < 30 * 60_000,
       );
       if (!reciente) registrarEvento(estado, "mensaje_fuera_de_horario", texto);
     }
@@ -72,7 +73,7 @@ export async function procesarMensaje(
       id: nuevoId(estado, "msg"),
       rol: "asistente",
       texto: textoRespuesta,
-      ts: Date.now(),
+      ts: ahoraMs(),
       pagoId: ctx.pagoGenerado?.id,
     };
     estado.conversaciones[ctx.telefono].mensajes.push(m);

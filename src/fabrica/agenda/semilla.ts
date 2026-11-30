@@ -6,6 +6,7 @@
 import type { ConfigNegocio } from "../negocio/config";
 import { horasDelDia, montoSena, nuevoId, registrarEvento, servicio } from "./motor";
 import type { Ahora } from "./tiempo";
+import { ahoraMs as relojMs } from "./reloj";
 import { aMinutos, ahoraEn, diaSemana, sumarDias } from "./tiempo";
 import type { Estado, Turno } from "./tipos";
 
@@ -41,7 +42,7 @@ function tsALaHora(baseMs: number, zonaHoraria: string, minutos: number): number
   return baseMs + (minutos - local) * 60_000;
 }
 
-export function crearEstadoDemo(cfg: ConfigNegocio, ahora: Ahora, ahoraMs: number = Date.now()): Estado {
+export function crearEstadoDemo(cfg: ConfigNegocio, ahora: Ahora, ahoraMs: number = relojMs()): Estado {
   const azar = prng(42);
   const estado: Estado = { pacientes: [], turnos: [], espera: [], pagos: [], eventos: [], conversaciones: {}, secuencia: 0 };
 
