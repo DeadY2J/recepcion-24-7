@@ -2,6 +2,16 @@
 
 Revisión del 27/11/2026.
 
+## WhatsApp real (01/12/2026)
+- Probado con una cuenta real de WhatsApp Cloud API (número de prueba de Meta): un mensaje desde un móvil verificado
+  recibe respuesta de la recepcionista desde producción (`recepcion-24-7.vercel.app`). Sin cambios de código.
+- Webhook `/api/whatsapp/webhook` verificado desde el panel de Meta. Comprobado en producción: verify token incorrecto → 403,
+  POST sin firma `X-Hub-Signature-256` → 401. La firma con el App Secret real queda probada al responder.
+- Token permanente de un usuario del sistema (no caduca). La cuenta de WhatsApp debe estar suscrita a la app
+  (`POST /{WABA_ID}/subscribed_apps`): sin eso Meta no envía los mensajes al webhook.
+- `DEMO_PUBLICA=1` en producción para que la demo web siga abierta con WhatsApp activo (el simulador nunca envía WhatsApp).
+- Responde el agente por reglas (sin clave de IA). Solo contesta a números verificados mientras la app de Meta no esté publicada.
+
 ## Modo presentación (28/11/2026)
 - Botón «Ver la demo de 60 s»: reinicia los datos y ejecuta el guion de `PROSPECCION.md` (≈55 s) con subtítulos de la
   voz en off y una barra de seis escenas: audio de Laura, cambio de cita, hueco liberado que acepta la lista de espera,
@@ -40,11 +50,11 @@ Revisión del 27/11/2026.
 - `AUDITORIA.md` al día: sin críticos ni altos abiertos.
 
 ## Pendiente
-- Probar con IA real (falta clave en el entorno) y con cuentas de prueba de WhatsApp Cloud API y Mercado Pago.
+- Probar con IA real (falta clave en el entorno) y con una cuenta de prueba de Mercado Pago. WhatsApp ya está probado (01/12).
+- WhatsApp: audios entrantes (transcripción) y publicar la app de Meta con un número propio.
 - Supabase con RLS en lugar del almacén en memoria; autenticación del panel de la clínica.
 - Límite de peticiones compartido (ver AUDITORIA.md).
 - Lighthouse en Vercel y prueba en móviles físicos (axe y emulación móvil ya hechos).
-- Desplegar en Vercel y grabar el vídeo de 60 s (guion en el README). No desplegado.
 
 ## Cómo probarlo
 ```bash
