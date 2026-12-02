@@ -37,7 +37,7 @@ Revisión del 27/11/2026.
 - Webhook de Mercado Pago con firma `x-signature` obligatoria y comprobación del importe del anticipo.
 - `verify_token` de WhatsApp comparado en tiempo constante.
 - Nuevo test de español neutro sobre todos los textos de `src/`.
-- Typecheck, 50 tests, build y `npm audit` (0 vulnerabilidades) en verde; axe sin incidencias en la vista inicial; sin desbordamiento a 375 px.
+- Typecheck, 58 tests, build y `npm audit` (0 vulnerabilidades) en verde; axe sin incidencias en la vista inicial; sin desbordamiento a 375 px.
 - Pendiente con cuentas reales (no se da por bueno): WhatsApp Cloud API y Mercado Pago con cuentas de prueba reales (firma del webhook incluida: solo está probada con firmas generadas en los tests), IA real con clave, Supabase con RLS y autenticación del panel de la clínica.
 - Detalle en `AUDITORIA.md`. No desplegado.
 
