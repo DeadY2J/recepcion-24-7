@@ -1,7 +1,7 @@
 /** Lo que el panel necesita ver, ya resuelto (nombres, colores, importes). */
 import { ahoraNegocio, leerEstado } from "./agenda/almacen";
 import { ahoraMs } from "./agenda/reloj";
-import { atencionesPorHora, horasDelDia, metricas, normalizarTelefono, paciente, pacientePorTelefono, servicio, turnosActivos } from "./agenda/motor";
+import { atencionesPorHora, horasDelDia, informeSemanal, metricas, textoInforme, normalizarTelefono, paciente, pacientePorTelefono, servicio, turnosActivos } from "./agenda/motor";
 import { TELEFONO_DEMO } from "./agenda/semilla";
 import { ahoraEn, diaSemana, sumarDias } from "./agenda/tiempo";
 import { modeloConfigurado } from "./agente/llm";
@@ -56,6 +56,10 @@ export function vistaPanel(fechaPedida?: string, telefono: string = TELEFONO_DEM
       estado: e.estado,
     })),
     metricas: metricas(estado, negocio, ahora),
+    informe: (() => {
+      const inf = informeSemanal(estado, negocio, ahoraMs());
+      return { ...inf, texto: textoInforme(inf, negocio) };
+    })(),
     dial: atencionesPorHora(estado, negocio),
     horarioHoy: negocio.horarios[diaSemana(ahora.fecha)],
     /** Hora local de la última cita atendida por la IA en esta sesión (para encenderla en el dial). */
