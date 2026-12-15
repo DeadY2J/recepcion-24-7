@@ -401,3 +401,70 @@ export function atencionesPorHora(estado: Estado, cfg: ConfigNegocio): FranjaDia
   }
   return dial;
 }
+
+/* ───────────── Informe semanal para el dueño ───────────── */
+
+export type InformeSemanal = {
+  /** Fechas locales del negocio, ambas incluidas. */
+  desde: string;
+  hasta: string;
+  citasPorIA: number;
+  /** Citas que la IA atendió con la clínica cerrada: las que antes se perdían. */
+  conClinicaCerrada: number;
+  cancelaciones: number;
+  huecosRecuperados: number;
+  dineroRecuperado: number;
+  anticiposCobrados: number;
+  dineroAnticipos: number;
+  /** Día con más citas atendidas por la IA, o null si no hubo ninguna. */
+  diaMasActivo: { fecha: string; citas: number } | null;
+};
+
+/**
+ * Resumen de los últimos 7 días del negocio (hoy incluido, hasta `ahoraMs`) para enviar al dueño de la clínica.
+ * Solo cuenta eventos registrados: si no pasó nada, todo sale a cero; nunca se estima.
+ */
+export function informeSemanal(estado: Estado, cfg: ConfigNegocio, ahoraMs: number): InformeSemanal {
+  const hasta = ahoraEn(cfg.zonaHoraria, new Date(ahoraMs)).fecha;
+  const desde = sumarDias(hasta, -6);
+  const semana = estado.eventos.filter((e) => e.ts <= ahoraMs && ahoraEn(cfg.zonaHoraria, new Date(e.ts)).fecha >= desde);
+  const de = (tipo: TipoEvento) => semana.filter((e) => e.tipo === tipo);
+  const total = (tipo: TipoEvento) => de(tipo).reduce((s, e) => s + (e.monto ?? 0), 0);
+
+  // Las mismas citas en todas las cifras: reservadas o movidas por la IA.
+  const atenciones = semana.filter((e) => e.porIA && (e.tipo === "turno_reservado" || e.tipo === "turno_movido"));
+  const porDia = new Map<string, number>();
+  let conClinicaCerrada = 0;
+  for (const e of atenciones) {
+    const local = ahoraEn(cfg.zonaHoraria, new Date(e.ts));
+    if (!abiertaEn(cfg, local.fecha, aMinutos(local.hora))) conClinicaCerrada++;
+    porDia.set(local.fecha, (porDia.get(local.fecha) ?? 0) + 1);
+  }
+  const masActivo = [...porDia].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+
+  return {
+    desde,
+    hasta,
+    citasPorIA: atenciones.length,
+    conClinicaCerrada,
+    cancelaciones: de("turno_cancelado").length,
+    huecosRecuperados: de("hueco_recuperado").length,
+    dineroRecuperado: total("hueco_recuperado"),
+    anticiposCobrados: de("sena_cobrada").length,
+    dineroAnticipos: total("sena_cobrada"),
+    diaMasActivo: masActivo ? { fecha: masActivo[0], citas: masActivo[1] } : null,
+  };
+}
+
+/** El informe como texto, listo para que el dueño lo lea o lo copie. Español neutro. */
+export function textoInforme(inf: InformeSemanal, cfg: ConfigNegocio): string {
+  const dinero = (v: number) => formatearMoneda(v, cfg.locale, cfg.moneda);
+  const lineas = [
+    `Resumen de ${cfg.nombre} del ${fechaCorta(inf.desde)} al ${fechaCorta(inf.hasta)}:`,
+    `- ${inf.citasPorIA} citas reservadas o movidas por ${cfg.nombreAsistente}; ${inf.conClinicaCerrada} con la clínica cerrada.`,
+    `- ${inf.huecosRecuperados} citas canceladas que se volvieron a ocupar con la lista de espera (${dinero(inf.dineroRecuperado)}).`,
+    `- ${inf.anticiposCobrados} anticipos cobrados (${dinero(inf.dineroAnticipos)}).`,
+  ];
+  if (inf.diaMasActivo) lineas.push(`- El día con más movimiento fue el ${fechaCorta(inf.diaMasActivo.fecha)}, con ${inf.diaMasActivo.citas} ${inf.diaMasActivo.citas === 1 ? "cita" : "citas"}.`);
+  return lineas.join("\n");
+}

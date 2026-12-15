@@ -3,6 +3,7 @@ import * as motor from "@/fabrica/agenda/motor";
 import { crearEstadoDemo, proximoJueves } from "@/fabrica/agenda/semilla";
 import { sumarDias } from "@/fabrica/agenda/tiempo";
 import { negocio as cfg } from "@/fabrica/negocio/config";
+import type { Evento } from "@/fabrica/agenda/tipos";
 
 const AHORA = { fecha: "2026-11-24", hora: "11:30" }; // martes
 const T0 = Date.UTC(2026, 10, 24, 14, 30);
@@ -90,5 +91,38 @@ describe("dial de 24 horas", () => {
   it("la demo trae citas atendidas con la clínica cerrada", () => {
     const dial = motor.atencionesPorHora(crearEstadoDemo(cfg, { fecha: "2026-11-25", hora: "10:00" }), cfg);
     expect(dial.reduce((s, f) => s + f.cerrada, 0)).toBeGreaterThan(3);
+  });
+});
+
+describe("informe semanal para el dueño", () => {
+  it("cuenta solo los eventos de los últimos 7 días y los que llegaron con la clínica cerrada", () => {
+    const e = nuevoEstado();
+    const inf = motor.informeSemanal(e, cfg, T0);
+    const desde = sumarDias(AHORA.fecha, -6);
+    const local = (ts: number) => new Date(ts - 3 * 3_600_000).toISOString().slice(0, 10); // Buenos Aires, UTC-3
+    const semana = e.eventos.filter((x) => x.ts <= T0 && local(x.ts) >= desde);
+    expect(inf.citasPorIA).toBe(semana.filter((x) => x.porIA && (x.tipo === "turno_reservado" || x.tipo === "turno_movido")).length);
+    expect(inf.huecosRecuperados).toBe(semana.filter((x) => x.tipo === "hueco_recuperado").length);
+    expect(inf.dineroAnticipos).toBe(semana.filter((x) => x.tipo === "sena_cobrada").reduce((s, x) => s + (x.monto ?? 0), 0));
+    expect(inf.conClinicaCerrada).toBeLessThanOrEqual(semana.length);
+    expect(inf.hasta).toBe(AHORA.fecha);
+    expect(inf.desde).toBe(desde);
+  });
+
+  it("sin actividad sale todo a cero y sin día destacado: no estima nada", () => {
+    const e = { ...nuevoEstado(), eventos: [] as Evento[] };
+    const inf = motor.informeSemanal(e, cfg, T0);
+    expect(inf).toMatchObject({ citasPorIA: 0, conClinicaCerrada: 0, huecosRecuperados: 0, dineroRecuperado: 0, anticiposCobrados: 0, diaMasActivo: null });
+    expect(motor.textoInforme(inf, cfg)).not.toContain("día con más movimiento");
+  });
+
+  it("una cita a las 23:40 cuenta como atendida con la clínica cerrada", () => {
+    const e = { ...nuevoEstado(), eventos: [] as Evento[] };
+    const ts = Date.UTC(2026, 10, 24, 2, 40); // 23:40 del 23/11 en Buenos Aires
+    e.eventos.push({ id: "x", ts, tipo: "turno_reservado", texto: "Reserva nocturna", porIA: true });
+    const inf = motor.informeSemanal(e, cfg, T0);
+    expect(inf.citasPorIA).toBe(1);
+    expect(inf.conClinicaCerrada).toBe(1);
+    expect(inf.diaMasActivo).toEqual({ fecha: "2026-11-23", citas: 1 });
   });
 });

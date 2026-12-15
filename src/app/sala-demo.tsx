@@ -214,6 +214,7 @@ export default function SalaDemo() {
         <section className={`${pestana === "clinica" ? "block" : "hidden"} min-w-0 lg:block`} aria-label="Panel de la clínica">
           <Dial vista={vista} />
           <Metricas vista={vista} />
+          <Informe vista={vista} />
           <Agenda vista={vista} onFecha={setFecha} />
           <div className="mt-10 grid gap-10 xl:grid-cols-[1fr_260px]">
             <Actividad vista={vista} />
@@ -671,6 +672,33 @@ function Metricas({ vista }: { vista: VistaPanel }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Informe de los últimos 7 días para el dueño: se lee aquí y se copia para enviarlo a mano. */
+function Informe({ vista }: { vista: VistaPanel }) {
+  const [copiado, setCopiado] = useState(false);
+  const inf = vista.informe;
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(inf.texto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      setCopiado(false);
+    }
+  };
+  return (
+    <details className="-mt-6 mb-10 rounded-lg border border-noche-borde px-4 py-3">
+      <summary className="cursor-pointer text-sm font-semibold text-bruma">
+        Informe de la semana para el dueño <span className="font-normal text-bruma-suave">({inf.citasPorIA} citas, {inf.conClinicaCerrada} con la clínica cerrada)</span>
+      </summary>
+      <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-bruma-suave">{inf.texto}</p>
+      <button type="button" onClick={copiar} className="mt-3 rounded-md border border-noche-borde px-3 py-1.5 text-sm font-semibold text-bruma hover:bg-noche-alta">
+        {copiado ? "Copiado" : "Copiar informe"}
+      </button>
+      <span className="sr-only" aria-live="polite">{copiado ? "Informe copiado" : ""}</span>
+    </details>
   );
 }
 
