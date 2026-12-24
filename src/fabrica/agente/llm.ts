@@ -2,12 +2,12 @@
  * Agente con LLM real. Proveedores, por orden de preferencia:
  *  1. ANTHROPIC_API_KEY            → Claude (ANTHROPIC_MODEL, por defecto claude-haiku-5-5)
  *  2. OPENAI_COMPATIBLE_BASE_URL   → cualquier gateway compatible con OpenAI
- *                                    (OmniRoute, OpenRouter, Ollama, LM Studio…)
+ *                                    (Gemini, OmniRoute, OpenRouter, Ollama, LM Studio…)
  * Si no hay ninguno configurado, se usa el agente demo sin conexión.
  */
 import { anthropic } from "@ai-sdk/anthropic";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { generateText, stepCountIs, tool, type LanguageModel, type ModelMessage } from "ai";
+import { defaultSettingsMiddleware, generateText, stepCountIs, tool, wrapLanguageModel, type LanguageModel, type ModelMessage } from "ai";
 import { z } from "zod";
 import { fechaLarga, nombreDia, sumarDias } from "../agenda/tiempo";
 import type { Contexto } from "./herramientas";
@@ -25,7 +25,15 @@ export function modeloConfigurado(): { modelo: LanguageModel; nombre: string } |
       apiKey: process.env.OPENAI_COMPATIBLE_API_KEY,
     });
     const id = process.env.OPENAI_COMPATIBLE_MODEL ?? "gpt-4o-mini";
-    return { modelo: proveedor(id), nombre: id };
+    // Los modelos que razonan (p. ej. Gemini) cobran ese razonamiento como salida: aquí se puede limitar.
+    const razonamiento = process.env.OPENAI_COMPATIBLE_REASONING_EFFORT;
+    const modelo = razonamiento
+      ? wrapLanguageModel({
+          model: proveedor(id),
+          middleware: defaultSettingsMiddleware({ settings: { providerOptions: { gateway: { reasoningEffort: razonamiento } } } }),
+        })
+      : proveedor(id);
+    return { modelo, nombre: id };
   }
   return null;
 }
