@@ -65,6 +65,15 @@ describe("agente con IA", () => {
     expect(m.recibido[0]).toContain("siguen libres: ninguno");
   });
 
+  it("muestra al modelo todos los profesionales libres a la misma hora", async () => {
+    const { ctx } = preparar();
+    const m = modeloSimulado([{ herramienta: "buscar_horarios", datos: { fechas: ["2026-11-26"], hora: "12:00" } }, "ok"]);
+    await responderConLLM(ctx(), usuario("RPG el jueves a las 12"), m.modelo);
+    const resultado = m.recibido[1].slice(m.recibido[1].indexOf("tool-result"));
+    expect(resultado).toContain("lic-romero");
+    expect(resultado).toContain("lic-iglesias");
+  });
+
   it("si falla una reserva, devuelve los horarios que de verdad están libres ese día", async () => {
     const { estado, ctx } = preparar();
     const m = modeloSimulado([

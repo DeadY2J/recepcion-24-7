@@ -35,14 +35,14 @@ export function misTurnos(ctx: Contexto) {
 
 export function buscarHorarios(
   ctx: Contexto,
-  filtro: { fechas?: string[]; franja?: Franja; profesionalId?: string; hora?: string; limite?: number },
+  filtro: { fechas?: string[]; franja?: Franja; profesionalId?: string; hora?: string; limite?: number; todosLosProfesionales?: boolean },
 ): Slot[] {
   let slots = motor.slotsLibres(ctx.estado, ctx.cfg, ctx.ahora, {
     fechas: filtro.fechas,
     franja: filtro.franja,
     profesionalId: filtro.profesionalId,
     dias: 10,
-    unaPorHora: !filtro.profesionalId,
+    unaPorHora: !filtro.profesionalId && !filtro.todosLosProfesionales,
     limite: 200,
   });
   if (filtro.hora) {
@@ -52,7 +52,7 @@ export function buscarHorarios(
   return slots.slice(0, filtro.limite ?? 3);
 }
 
-const MAX_CONSULTADOS = 15;
+const MAX_CONSULTADOS = 20;
 
 /** Recuerda los horarios consultados para que el modelo pueda reservar el elegido en el mensaje siguiente. */
 export function recordarConsultados(ctx: Contexto, slots: Slot[]) {

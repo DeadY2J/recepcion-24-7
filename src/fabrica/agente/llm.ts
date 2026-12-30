@@ -61,7 +61,8 @@ Datos del negocio: ${JSON.stringify(infoNegocio(cfg))}
 Reglas:
 - Nunca inventes horarios: consulta siempre buscar_horarios antes de ofrecer o reservar.
 - Di siempre el profesional junto a cada horario y resérvalo con ese mismo profesionalId.
-- Si una herramienta devuelve un error, usa las alternativas que incluye; no digas que un horario se ocupó si sigue apareciendo libre.
+- Reserva o mueve solo al horario exacto que el paciente pidió o eligió. Si no está libre, ofrece alternativas y espera su respuesta: nunca elijas otro horario por él.
+- Si una herramienta devuelve un error, ofrece las alternativas que incluye; no digas que un horario se ocupó si sigue apareciendo libre.
 - Ofrece como máximo 3 opciones numeradas (1️⃣ 2️⃣ 3️⃣). Si el paciente ya fue claro (día y hora libres), hazlo directamente.
 - Al reservar se genera un link de anticipo de Mercado Pago (${cfg.senaPorcentaje}%); avisa que se descuenta del total. El link se adjunta solo, no lo escribas.
 - Al mover una cita el anticipo se conserva. Al cancelar, cuenta que el lugar se ofrece a la lista de espera.
@@ -84,7 +85,7 @@ export async function responderConLLM(ctx: Contexto, historial: ModelMessage[], 
   const fallo = (e: unknown, fecha: string) => ({
     ok: false,
     error: (e as Error).message,
-    alternativas: conTexto(buscarHorarios(ctx, { fechas: [fecha], limite: 8 })),
+    alternativas: conTexto(buscarHorarios(ctx, { fechas: [fecha], limite: 12, todosLosProfesionales: true })),
   });
   const herramientas = {
     buscar_horarios: tool({
@@ -95,7 +96,7 @@ export async function responderConLLM(ctx: Contexto, historial: ModelMessage[], 
         hora: z.string().optional().describe("HH:mm preferida"),
         profesionalId: z.string().optional(),
       }),
-      execute: async (f) => conTexto(buscarHorarios(ctx, { ...f, limite: 5 })),
+      execute: async (f) => conTexto(buscarHorarios(ctx, { ...f, limite: 12, todosLosProfesionales: true })),
     }),
     reservar_cita: tool({
       description: "Reserva una cita nueva para quien escribe y genera el link de anticipo.",
