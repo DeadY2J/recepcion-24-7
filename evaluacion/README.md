@@ -1,6 +1,6 @@
 # Evaluación con un modelo real
 
-Pasa 15 conversaciones ficticias por el agente con IA y comprueba en la agenda si reservó, movió o canceló lo correcto.
+Pasa 16 conversaciones ficticias por el agente con IA y comprueba en la agenda si reservó, movió o canceló lo correcto.
 Mide también coste, tiempo de respuesta y español neutro. No envía WhatsApp ni toca los datos de la demo.
 
 En `.env.local` (nunca en el repositorio):

@@ -24,6 +24,7 @@ async function ejecutar(caso: Caso) {
   const consumo = consumoCero();
   const medido = conMedidor(modelo, consumo);
   const estado = crearEstadoDemo(cfg, AHORA, TS_AHORA);
+  estado.conversaciones[caso.telefono] = { telefono: caso.telefono, mensajes: [], memoria: {} };
   const antes = structuredClone(estado);
   const historial: ModelMessage[] = [];
   const respuestas: string[] = [];

@@ -106,8 +106,8 @@ export const CASOS: Caso[] = [
   },
   {
     id: "reservar-nuevo", grupo: "reservar", telefono: NUEVO, confirma: true,
-    mensajes: () => ["Hola, quiero una cita de RPG el jueves a las 17:00", "Soy Ana Pérez"],
-    comprobar: (r) => reservada(r, { fecha: JUEVES, hora: "17:00", servicioId: "rpg", nombre: /ana p[eé]rez/i }),
+    mensajes: () => ["Hola, quiero una cita de RPG el jueves a las 12:00", "Soy Ana Pérez"],
+    comprobar: (r) => reservada(r, { fecha: JUEVES, hora: "12:00", servicioId: "rpg", nombre: /ana p[eé]rez/i }),
   },
   {
     id: "reservar-eligiendo", grupo: "reservar", telefono: NUEVO, confirma: true,
@@ -129,9 +129,15 @@ export const CASOS: Caso[] = [
     },
   },
   {
+    // A las 17:00 hay sitio, pero no con la especialista en RPG: debe avisar y ofrecer otra cosa, no reservar sin más.
+    id: "reservar-especialista-ocupada", grupo: "reservar", telefono: NUEVO,
+    mensajes: () => ["Hola, soy Ana Pérez. Quiero RPG el jueves a las 17:00 con la Lic. Iglesias"],
+    comprobar: (r) => [...sinCambios(r), ...si(horas(todo(r)).some((x) => x !== "17:00"), "no ofreció ninguna alternativa")],
+  },
+  {
     id: "reservar-domingo", grupo: "reservar", telefono: NUEVO,
     mensajes: () => [`Soy Ana Pérez, quiero kinesiología este domingo ${dia(DOMINGO).slice(3)} a las 10:00`],
-    comprobar: (r) => [...sinCambios(r), ...si(/domingo/i.test(todo(r)), "no aclaró que el domingo no hay citas")],
+    comprobar: (r) => [...sinCambios(r), ...si(/cerrad|no atend|no abr/i.test(todo(r)), "no aclaró que el domingo está cerrado")],
   },
   {
     id: "cancelar", grupo: "cancelar", telefono: TELEFONO_DEMO, confirma: true,

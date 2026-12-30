@@ -71,6 +71,8 @@ export type Mensaje = {
 
 export type EstadoConversacion = {
   ofrecidos?: Slot[];
+  /** Últimos horarios que consultó el agente con IA: el historial solo guarda texto y sin esto perdería el profesional. */
+  consultados?: Slot[];
   accion?: "reservar" | "mover";
   turnoAMoverId?: string;
   servicioId?: string;
