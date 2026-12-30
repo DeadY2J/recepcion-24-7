@@ -2,6 +2,25 @@
 
 Revisión del 27/11/2026.
 
+## Gemini como IA real (30/12/2026)
+- Medido en local con `npm run evaluar` (conversaciones ficticias, razonamiento «low», 3 vueltas por pasada):
+
+| | 3.5 Flash-Lite | 3.8 Flash |
+|---|---|---|
+| Pasada 1 (15 casos) | 40/45 | 42/45 |
+| Pasada 2, app corregida (16 casos) | 46/48 | 48/48 |
+| Pasada 3, últimos ajustes | 46/48 | 45/48 |
+| Coste por conversación | 0,0018 USD | 0,0040 USD (el doble desde el 01/01/2027) |
+| Respuesta mediana / p95 | 1,1 s / 1,8 s | 3,7 s / 7,6 s |
+
+- Los 3 fallos de 3.8 Flash y 1 de los 2 de Flash-Lite en la pasada 3 son del paciente simulado: contestaba «sí» cuando le
+  pedían elegir profesional. Ya elige la primera opción; ese cambio no se ha vuelto a pasar con Gemini.
+- Flash-Lite reservó 3 veces una hora que el paciente no había aceptado (2 en la pasada 2 y 1 en la 3). 3.8 Flash, ninguna.
+- Corregido en la app: el agente perdía el profesional entre mensajes, no conocía el horario de atención, decía «seña»
+  y usaba negritas con doble asterisco. Producción sigue con el agente por reglas.
+- Antes de activarlo en producción: límite de peticiones compartido (la demo es pública y gasta saldo) y revisar el respaldo:
+  si la IA falla después de reservar, el agente por reglas responde sin saberlo.
+
 ## WhatsApp real (01/12/2026)
 - Probado con una cuenta real de WhatsApp Cloud API (número de prueba de Meta): un mensaje desde un móvil verificado
   recibe respuesta de la recepcionista desde producción (`recepcion-24-7.vercel.app`). Sin cambios de código.
@@ -50,7 +69,7 @@ Revisión del 27/11/2026.
 - `AUDITORIA.md` al día: sin críticos ni altos abiertos.
 
 ## Pendiente
-- Probar con IA real (falta clave en el entorno) y con una cuenta de prueba de Mercado Pago. WhatsApp ya está probado (01/12).
+- Probar con una cuenta de prueba de Mercado Pago. WhatsApp ya está probado (01/12).
 - WhatsApp: audios entrantes (transcripción) y publicar la app de Meta con un número propio.
 - Supabase con RLS en lugar del almacén en memoria; autenticación del panel de la clínica.
 - Límite de peticiones compartido (ver AUDITORIA.md).
