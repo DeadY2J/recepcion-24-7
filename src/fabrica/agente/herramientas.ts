@@ -35,14 +35,14 @@ export function misTurnos(ctx: Contexto) {
 
 export function buscarHorarios(
   ctx: Contexto,
-  filtro: { fechas?: string[]; franja?: Franja; profesionalId?: string; hora?: string; limite?: number },
+  filtro: { fechas?: string[]; franja?: Franja; profesionalId?: string; hora?: string; limite?: number; todosLosProfesionales?: boolean },
 ): Slot[] {
   let slots = motor.slotsLibres(ctx.estado, ctx.cfg, ctx.ahora, {
     fechas: filtro.fechas,
     franja: filtro.franja,
     profesionalId: filtro.profesionalId,
     dias: 10,
-    unaPorHora: !filtro.profesionalId,
+    unaPorHora: !filtro.profesionalId && !filtro.todosLosProfesionales,
     limite: 200,
   });
   if (filtro.hora) {
@@ -50,6 +50,22 @@ export function buscarHorarios(
     if (exactos.length) slots = exactos;
   }
   return slots.slice(0, filtro.limite ?? 3);
+}
+
+const MAX_CONSULTADOS = 20;
+
+/** Recuerda los horarios consultados para que el modelo pueda reservar el elegido en el mensaje siguiente. */
+export function recordarConsultados(ctx: Contexto, slots: Slot[]) {
+  const memoria = ctx.estado.conversaciones[ctx.telefono]?.memoria;
+  if (!memoria) return;
+  const previos = (memoria.consultados ?? []).filter((p) => !slots.some((s) => motor.mismoSlot(p, s)));
+  memoria.consultados = [...slots, ...previos].slice(0, MAX_CONSULTADOS);
+}
+
+/** Horarios consultados en esta conversación que siguen libres. */
+export function consultadosLibres(ctx: Contexto): Slot[] {
+  const slots = ctx.estado.conversaciones[ctx.telefono]?.memoria.consultados ?? [];
+  return slots.filter((s) => motor.esFuturo(s, ctx.ahora) && !motor.slotOcupado(ctx.estado, s)).sort(motor.ordenSlots);
 }
 
 export function reservarTurno(
@@ -93,13 +109,17 @@ export function infoNegocio(cfg: ConfigNegocio) {
     nombre: cfg.nombre,
     direccion: cfg.direccion,
     obrasSociales: cfg.obrasSociales,
-    senaPorcentaje: cfg.senaPorcentaje,
+    horarioDeAtencion: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"].map((dia, i) => {
+      const h = cfg.horarios[i as keyof ConfigNegocio["horarios"]];
+      return `${dia}: ${h ? `${h.abre} a ${h.cierra}` : "cerrado"}`;
+    }),
+    anticipoPorcentaje: cfg.senaPorcentaje,
     servicios: cfg.servicios.map((s) => ({
       id: s.id,
       nombre: s.nombre,
       duracionMin: s.duracionMin,
       precio: formatearMoneda(s.precio, cfg.locale, cfg.moneda),
-      sena: formatearMoneda(motor.montoSena(cfg, s.id), cfg.locale, cfg.moneda),
+      anticipo: formatearMoneda(motor.montoSena(cfg, s.id), cfg.locale, cfg.moneda),
       descripcion: s.descripcion,
     })),
     profesionales: cfg.profesionales.map((p) => ({ id: p.id, nombre: p.nombre, especialidad: p.especialidad })),
