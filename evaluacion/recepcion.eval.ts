@@ -52,7 +52,7 @@ async function ejecutar(caso: Caso) {
     for (const m of caso.mensajes(antes)) await decir(m);
     fallos = comprobar();
     for (let i = 0; caso.confirma && acciones.length === 0 && i < 2; i++) {
-      await decir("Sí, confirmo, por favor");
+      await decir("Sí, confirmo. Si hay varias opciones, la primera");
       fallos = comprobar();
     }
   } catch (e) {
